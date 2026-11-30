@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CATCH: Contact-Aware Trajectory Diffusion for Coupled Hand-Object Reconstruction from Egocentric Video">
+  <title>CATCH: Contact-Aware Trajectory Diffusion for Coupled Hand-Object Reconstruction from Egocentric Video</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/css/index.css">
+  <script src="static/videos/manifest.js"></script>
+  <script defer src="static/js/index.js"></script>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap topnav-inner">
+    <a class="topnav-brand" href="#top">CATCH</a>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="topnav-links">Menu</button>
+    <div class="topnav-links" id="topnav-links">
+      <a href="#overview">Overview</a>
+      <a href="#results">Results</a>
+      <a href="#robot">Robot</a>
+      <a href="#comparison">Comparison</a>
+      <a href="#method">Method</a>
+      <a href="#limitations">Limitations</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1 class="hero-title"><span class="wordmark">CATCH</span>
+        <span class="hero-subtitle"><b class="ac">C</b>ontact-<b class="ac">A</b>ware <b class="ac">T</b>rajectory Diffusion for <b class="ac">C</b>oupled <b class="ac">H</b>and&ndash;Object Reconstruction from Egocentric Video</span></h1>
+
+      <p class="authors"><span style="white-space:nowrap">Sangjun Noh<sup>1</sup>,</span> <span style="white-space:nowrap">Jongwon Kim<sup>2</sup>,</span> <span style="white-space:nowrap">Dongwoo Nam<sup>2</sup>,</span> <span style="white-space:nowrap">Donghyun Hwang<sup>1,*</sup>,</span> <span style="white-space:nowrap">Kyoobin Lee<sup>2,*</sup></span></p>
+      <p class="affiliations"><sup>1</sup>Korea Institute of Science and Technology (KIST)<br><sup>2</sup>Gwangju Institute of Science and Technology (GIST)<br><sup>*</sup>Co-corresponding authors</p>
+
+      <p class="tldr"><span class="tldr-tag">TL;DR</span>
+        <b>CATCH</b> is a diffusion prior that locates the object in egocentric video without an object pose estimator, given the object template, camera trajectory and visible masks.</p>
+
+      <!-- ARXIV_ID: replace in the Paper and arXiv links and in the BibTeX below. -->
+      <div class="links">
+        <a href="https://arxiv.org/pdf/ARXIV_ID" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5z"/></svg><span>Paper</span>
+        </a>
+        <a href="https://arxiv.org/abs/ARXIV_ID" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4zm0 5h10v2H4z"/></svg><span>arXiv</span>
+        </a>
+        <a href="static/videos/catch_video.mp4" class="btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Video</span>
+        </a>
+      </div>
+      <!-- Narrow screens: the contact bars and notes of the 3D view are moved here by index.js. -->
+      <div class="hero-notes" id="hero-notes"></div>
+    </div>
+
+    <div class="hero-media">
+      <div data-section="teaser" data-cap-vh="67" data-crop-top="0.24" data-no-controls data-inset data-hand-key data-notes-to="#hero-notes"></div>
+    </div>
+  </div>
+
+</header>
+
+<main>
+
+<section class="block" id="overview">
+  <div class="wrap">
+    <header class="sec-head" data-reveal><span class="sec-num">01</span><h2 class="h2">Overview</h2></header>
+    <div class="overview-grid">
+    <figure class="refine-block" data-reveal>
+      <figcaption class="refine-title">From the prior sample to the refined object</figcaption>
+      <div data-section="refine" data-cap-vh="58" data-no-controls></div>
+    </figure>
+    <div class="highlights" data-reveal>
+      <article class="hl">
+        <span class="hl-num" aria-hidden="true">i.</span>
+        <h3>Object placed by the prior</h3>
+        <p>No object pose estimator: the prior generates the 6-DoF object trajectory and refines the input hand track.</p>
+      </article>
+      <article class="hl">
+        <span class="hl-num" aria-hidden="true">ii.</span>
+        <h3>Contact sampled, not labelled</h3>
+        <p>The per-hand contact sampled with the trajectory guides a short refinement to the observed masks.</p>
+      </article>
+      <article class="hl">
+        <span class="hl-num" aria-hidden="true">iii.</span>
+        <h3>Trained on HOT3D, used beyond it</h3>
+        <p>Transfers to H2O without fine-tuning and serves as the object reference for physics-based robot retargeting.</p>
+      </article>
+    </div>
+
+    </div>
+
+    <div class="narrow-inner" data-reveal>
+      <div class="abstract-box">
+        <h3 class="h3">Abstract</h3>
+      <p class="abstract">
+        Reconstructing how two hands and a manipulated object move together in 3D is central to understanding hand&ndash;object interaction (HOI) and to transferring human manipulation to robots.
+        For robots learning from human videos, the object trajectory is particularly important.
+        While hand estimators already perform well, the object is often occluded by the hands and remains hard to track.
+        Single-frame methods lose consistency when chained over a video.
+        Generative trajectory priors keep the interaction plausible over time, but rely on separate object pose estimators or external contact labels to locate the object.
+        These estimators ignore how hands and objects move together and often fail under such occlusion.
+        We propose CATCH, a diffusion prior that locates the object in egocentric video without an object pose estimator, given the object template, camera trajectory and visible masks.
+        Conditioned on frozen 3D geometry and appearance features from visual foundation models, CATCH refines an off-the-shelf hand track while jointly generating the 6-DoF object trajectory and per-hand contact.
+        A short refinement guided by the sampled contact then aligns this initial estimate with the masks, without an external contact model.
+        CATCH achieves state-of-the-art object pose accuracy on HOT3D while improving its input hand track, and transfers to H2O without fine-tuning.
+        We further demonstrate that its object trajectories more than double the success rate of physics-based robot retargeting over a dedicated object pose estimator.
+      </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="results">
+  <div class="wrap">
+    <header class="sec-head" data-reveal><span class="sec-num">02</span><h2 class="h2">Results</h2></header>
+    <p class="results-cond" data-reveal>On HOT3D, CATCH takes ground-truth visible object masks as input. Left hand in blue, right hand in pink.</p>
+
+  </div>
+  <!-- Frieze: still frames of the HOT3D clips below (CATCH 3D view); each links to its clip. -->
+  <div class="frieze">
+    <a class="still" href="#clip-hot3d-1">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_002974_10_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 002974_10: Soup can" loading="lazy" style="left: -47.2%; top: -21.5%"></span>
+      <span class="still-label">Soup can</span>
+    </a>
+    <a class="still" href="#clip-hot3d-2">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_002666_14_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 002666_14: BBQ sauce bottle" loading="lazy" style="left: -49.0%; top: -28.3%"></span>
+      <span class="still-label">BBQ sauce bottle</span>
+    </a>
+    <a class="still" href="#clip-hot3d-3">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_003029_7_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 003029_7: Coffee pot" loading="lazy" style="left: -40.0%; top: -17.5%"></span>
+      <span class="still-label">Coffee pot</span>
+    </a>
+    <a class="still" href="#clip-hot3d-4">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_002673_12_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 002673_12: Tomato sauce can" loading="lazy" style="left: -45.4%; top: -33.7%"></span>
+      <span class="still-label">Tomato sauce can</span>
+    </a>
+    <a class="still" href="#clip-hot3d-6">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_002450_17_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 002450_17: Milk carton" loading="lazy" style="left: -43.6%; top: -33.7%"></span>
+      <span class="still-label">Milk carton</span>
+    </a>
+    <a class="still" href="#clip-hot3d-7">
+      <span class="still-frame"><img src="static/videos/posters/f5_v1_hot3d_002447_8_recon_hand_on.jpg" alt="CATCH 3D view, HOT3D 002447_8: Patterned mug" loading="lazy" style="left: -43.6%; top: -25.6%"></span>
+      <span class="still-label">Patterned mug</span>
+    </a>
+  </div>
+  <div class="wrap">
+    <!-- Numbers = writing/numbers.tex values in the paper tables (HOT3D, H2O, robot retargeting), shown as in the paper. Edit only together with the paper. -->
+    <div class="glance" data-reveal>
+      <figure class="glance-card">
+        <figcaption><b>HOT3D</b> <span>object ADD@.3 &uarr;</span></figcaption>
+        <p class="glance-big"><span class="glance-num">78.47</span><span class="glance-of">CATCH</span></p>
+        <div class="bars">
+          <div class="bar" style="--v:32.29" title="FoundationPose†: 32.29"><span class="bar-name">FoundationPose<sup>&dagger;</sup></span><span class="bar-track"><i></i></span><span class="bar-val">32.29</span></div>
+          <div class="bar reported" style="--v:51.1" title="WHOLE*: 51.1"><span class="bar-name">WHOLE<sup>*</sup></span><span class="bar-track"><i></i></span><span class="bar-val">51.1</span></div>
+          <div class="bar reported" style="--v:65.4" title="DynamicHOI*: 65.4"><span class="bar-name">DynamicHOI<sup>*</sup></span><span class="bar-track"><i></i></span><span class="bar-val">65.4</span></div>
+          <div class="bar ours-prior" style="--v:64.95" title="CATCH (prior): 64.95"><span class="bar-name">CATCH (prior)</span><span class="bar-track"><i></i></span><span class="bar-val">64.95</span></div>
+          <div class="bar ours" style="--v:78.47" title="CATCH: 78.47"><span class="bar-name">CATCH</span><span class="bar-track"><i></i></span><span class="bar-val">78.47</span></div>
+        </div>
+        <p class="glance-legend">CATCH and <sup>&dagger;</sup>(run by us, same inputs) on our 147 test clips &middot; <i class="swatch-reported" aria-hidden="true"></i><sup>*</sup>from the original papers, their own test clips</p>
+      </figure>
+      <figure class="glance-card">
+        <figcaption><b>H2O, zero-shot</b> <span>object ADD@.3 &uarr;</span></figcaption>
+        <p class="glance-big"><span class="glance-num">64.22</span><span class="glance-of">CATCH</span></p>
+        <div class="bars">
+          <div class="bar reported" style="--v:44.7" title="WHOLE*: 44.7"><span class="bar-name">WHOLE<sup>*</sup></span><span class="bar-track"><i></i></span><span class="bar-val">44.7</span></div>
+          <div class="bar reported" style="--v:62.1" title="H2OTR*‡: 62.1"><span class="bar-name">H2OTR<sup>*&Dagger;</sup></span><span class="bar-track"><i></i></span><span class="bar-val">62.1</span></div>
+          <div class="bar ours-prior" style="--v:39.95" title="CATCH (prior): 39.95"><span class="bar-name">CATCH (prior)</span><span class="bar-track"><i></i></span><span class="bar-val">39.95</span></div>
+          <div class="bar ours" style="--v:64.22" title="CATCH: 64.22"><span class="bar-name">CATCH</span><span class="bar-track"><i></i></span><span class="bar-val">64.22</span></div>
+        </div>
+        <p class="glance-legend"><i class="swatch-reported" aria-hidden="true"></i><sup>*</sup>reported in WHOLE &middot; <sup>&Dagger;</sup>trained on H2O; all others trained on HOT3D only</p>
+      </figure>
+      <figure class="glance-card">
+        <figcaption><b>Robot retargeting</b> <span>success (%) &uarr;</span></figcaption>
+        <p class="glance-big"><span class="glance-num">58.8</span><span class="glance-of">CATCH</span></p>
+        <div class="bars">
+          <div class="bar ref" style="--v:92.8" title="GT object: 92.8"><span class="bar-name">GT object</span><span class="bar-track"><i></i></span><span class="bar-val">92.8</span></div>
+          <div class="bar" style="--v:25.5" title="FoundationPose: 25.5"><span class="bar-name">FoundationPose</span><span class="bar-track"><i></i></span><span class="bar-val">25.5</span></div>
+          <div class="bar ours-prior" style="--v:54.9" title="CATCH (prior): 54.9"><span class="bar-name">CATCH (prior)</span><span class="bar-track"><i></i></span><span class="bar-val">54.9</span></div>
+          <div class="bar ours" style="--v:58.8" title="CATCH: 58.8"><span class="bar-name">CATCH</span><span class="bar-track"><i></i></span><span class="bar-val">58.8</span></div>
+        </div>
+        <p class="glance-legend">Ground-truth hands &middot; 51 HOT3D tracks &times; 3 seeds &middot; success: final object within 10&nbsp;cm of the ground truth</p>
+      </figure>
+    </div>
+
+    <div class="explorer" data-tabs="hot3d" data-reveal></div>
+  </div>
+</section>
+
+<section class="block" id="robot">
+  <div class="wrap xwide">
+    <header class="sec-head" data-reveal><span class="sec-num">03</span><h2 class="h2">Robot retargeting</h2></header>
+    <div data-section="robot" data-cap-vh="56" data-reveal></div>
+  </div>
+</section>
+
+<section class="block band" id="comparison">
+  <div class="wrap xwide">
+    <header class="sec-head" data-reveal><span class="sec-num">04</span><h2 class="h2">Comparison with FoundationPose</h2></header>
+    <div data-section="comparison" data-cap-vh="56" data-reveal></div>
+  </div>
+</section>
+
+<section class="block" id="method">
+  <div class="wrap">
+    <header class="sec-head" data-reveal><span class="sec-num">05</span><h2 class="h2">Method</h2></header>
+    <figure class="figure" data-reveal>
+      <img src="static/images/fig2_overall_pipeline.jpg" alt="Overview of CATCH: context encoder, joint trajectory denoiser and refinement" loading="lazy">
+      <figcaption>
+        <b>Overview of CATCH.</b> A context Transformer encoder mixes frozen &pi;<sup>3</sup> (3D geometry) and DINOv2 (2D appearance) features, their mask-pooled object tokens, and tokens of the hand track and camera trajectory. Attending to this context and to the object template, a joint trajectory denoiser denoises one token per frame with the object pose, the per-hand contact and both hands (LH, RH). The refinement then fits the object to the observed masks (orange: before, teal: after). Snowflake: frozen; flame: trained.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="block" id="limitations">
+  <div class="wrap">
+    <header class="sec-head" data-reveal><span class="sec-num">06</span><h2 class="h2">Limitations</h2></header>
+    <ol class="limits">
+      <li class="limit" data-reveal>
+        <header class="limit-head"><span class="limit-num" aria-hidden="true">i.</span>
+          <h3 class="limit-title">Objects not seen in training</h3></header>
+        <p class="limit-body">CATCH is trained only on HOT3D. On objects not seen in training, its object rotation is often wrong: the model tends to recall the poses of the training objects rather than read the rotation from the object template.</p>
+      </li>
+      <li class="limit" data-reveal>
+        <header class="limit-head"><span class="limit-num" aria-hidden="true">ii.</span>
+          <h3 class="limit-title">Thin objects</h3></header>
+        <div class="limit-body" data-section="limitations" data-cap-vh="52"></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="block band" id="bibtex">
+  <div class="wrap narrow">
+    <div class="bibtex-head" data-reveal>
+      <h2 class="h2">BibTeX</h2>
+      <button type="button" class="btn btn-small btn-ghost" data-copy="bibtex-code">Copy</button>
+    </div>
+    <pre class="bibtex"><code id="bibtex-code">@article{noh2026catch,
+  title   = {CATCH: Contact-Aware Trajectory Diffusion for Coupled Hand-Object Reconstruction from Egocentric Video},
+  author  = {Noh, Sangjun and Kim, Jongwon and Nam, Dongwoo and Hwang, Donghyun and Lee, Kyoobin},
+  journal = {arXiv preprint arXiv:ARXIV_ID},
+  year    = {2026}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap narrow">
+    <p>
+      This website is licensed under a
+      <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+      It is adapted from the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project page template.
+      Fonts: Noto Sans and Castoro (SIL Open Font License).
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
